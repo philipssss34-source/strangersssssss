@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Taman Ajaib Kamu 🌷</title>
+    <style>
+        :root {
+            --p-pink: #ff85a2;
+            --p-purple: #a78bfa;
+            --p-blue: #60a5fa;
+            --p-gold: #fbbf24;
+            --text: #1e293b;
+            --glass: rgba(255, 255, 255, 0.2);
+            --border: rgba(255, 255, 255, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            height: 100vh;
+            height: -webkit-fill-available;
+            overflow: hidden;
+            background: linear-gradient(180deg, #e0f2fe, #fbcfe8);
+            transition: background 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Canvas untuk partikel */
+        #particle-container {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Parallax Clouds */
+        .cloud {
+            position: absolute;
+            font-size: 3.5rem;
+            opacity: 0.5;
+            filter: blur(1px);
+            user-select: none;
+            animation: drift linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes drift {
+            from { transform: translateX(-20vw); }
+            to { transform: translateX(120vw); }
+        }
+
+        /* Container Utama */
+        .main-stage {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Flower Styling */
+        .flower-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 10px 25px rgba(0,0,0,0.1));
+        }
+
+        .flower-wrapper:active { transform: scale(0.85); }
+
+        .flower-svg {
+            width: clamp(180px, 40vw, 280px);
+            height: auto;
+            animation: sway 4s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-3deg) translateY(0); }
+            50% { transform: rotate(3deg) translateY(-10px); }
+        }
+
+        .glow {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120%; height: 120%;
+            background: radial-gradient(circle, var(--p-pink), transparent 70%);
+            opacity: 0.3;
+            filter: blur(30px);
+            z-index: -1;
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse { from { opacity: 0.2; transform: translate(-50%, -50%) scale(0.9); } to { opacity: 0.4; transform: translate(-50%, -50%) scale(1.1); } }
+
+        /* UI Control Panel */
+        .ui-panel {
+            width: min(90%, 450px);
+            margin-bottom: 30px;
+            padding: 24px;
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            text-align: center;
+            z-index: 10;
+        }
+
+        #status-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--text);
+            min-height: 2.4rem;
+            line-height: 1.2;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.5);
+            padding: 10px;
+            border-radius: 18px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        .progress-container {
+            height: 12px;
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--p-pink), var(--p-purple));
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 16px;
+            background: white;
+            color: var(--p-pink);
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+        button:active { transform: translateY(0); }
+        button.primary { background: var(--p-pink); color: white; }
+
+        /* Floating Objects */
+        .game-object {
+            position: absolute;
+            font-size: 2.5rem;
+            cursor: pointer;
+            user-select: none;
+            z-index: 5;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particleOut 0.8s ease-out forwards;
+        }
+
+        @keyframes particleOut {
+            to { transform: translate(var(--mx), var(--my)) scale(0) rotate(180deg); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="particle-container"></div>
+
+<div class="main-stage">
+    <div class="cloud" style="top: 10%; left: -10%; --d: 30s;">☁️</div>
+    <div class="cloud" style="top: 20%; left: 50%; --d: 45s; font-size: 2rem;">☁️</div>
+
+    <div class="flower-wrapper" id="flower-btn">
+        <div class="glow"></div>
+        <svg class="flower-svg" viewBox="0 0 100 120">
+            <path d="M50 110 Q50 80 50 60" stroke="#4ade80" stroke-width="5" fill="none" stroke-linecap="round" />
+            <path d="M50 85 Q65 75 70 65" stroke="#4ade80" stroke-width="3" fill="none" stroke-linecap="round" />
+            <path d="M50 95 Q35 85 30 75" stroke="#4ade80" stroke-width="3" fill="none" stroke-linecap="round" />
+            <g id="petals-group">
+                <circle cx="50" cy="50" r="12" fill="#fbbf24" />
+                <ellipse cx="50" cy="32" rx="10" ry="16" fill="#ff85a2" />
+                <ellipse cx="50" cy="68" rx="10" ry="16" fill="#ff85a2" />
+                <ellipse cx="32" cy="50" rx="16" ry="10" fill="#ff85a2" />
+                <ellipse cx="68" cy="50" rx="16" ry="10" fill="#ff85a2" />
+                <ellipse cx="38" cy="38" rx="12" ry="12" fill="#ffb3c1" transform="rotate(45 38 38)" />
+                <ellipse cx="62" cy="62" rx="12" ry="12" fill="#ffb3c1" transform="rotate(45 62 62)" />
+                <ellipse cx="38" cy="62" rx="12" ry="12" fill="#ffb3c1" transform="rotate(-45 38 62)" />
+                <ellipse cx="62" cy="38" rx="12" ry="12" fill="#ffb3c1" transform="rotate(-45 62 38)" />
+            </g>
+        </svg>
+    </div>
+</div>
+
+<div class="ui-panel">
+    <div id="status-text">Klik bunga atau tombol di bawah untuk memulai kejutan! ✨</div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">SKOR: <span id="score">0</span></div>
+        <div class="stat-card">LEVEL: <span id="level">1</span></div>
+    </div>
+
+    <div class="progress-container">
+        <div id="progress-fill"></div>
+    </div>
+
+    <div class="actions">
+        <button class="primary" onclick="toggleGame()" id="play-btn">Mulai Main</button>
+        <button onclick="waterFlower()">Siram 💧</button>
+        <button onclick="sendLove()">Cinta 💖</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let level = 1;
+    let isGameRunning = false;
+    let gameTimer;
+
+    const flowerWrapper = document.getElementById('flower-btn');
+    const scoreEl = document.getElementById('score');
+    const levelEl = document.getElementById('level');
+    const progressEl = document.getElementById('progress-fill');
+    const statusEl = document.getElementById('status-text');
+    const playBtn = document.getElementById('play-btn');
+
+    // Mood Colors (Morning, Evening, Night, Magical)
+    const moods = [
+        'linear-gradient(180deg, #e0f2fe, #fbcfe8)',
+        'linear-gradient(180deg, #fdba74, #f472b6)',
+        'linear-gradient(180deg, #1e293b, #4338ca)',
+        'linear-gradient(180deg, #581c87, #db2777)'
+    ];
+
+    function updateStats() {
+        scoreEl.innerText = score;
+        levelEl.innerText = level;
+        
+        let progress = (score % 10) * 10;
+        if (score > 0 && score % 10 === 0) progress = 100;
+        progressEl.style.width = progress + '%';
+
+        // Update Mood based on level
+        const moodIdx = Math.min(level - 1, moods.length - 1);
+        document.body.style.background = moods[moodIdx];
+        
+        if (moodIdx >= 2) {
+            document.body.style.color = "white";
+            document.querySelectorAll('.stat-card').forEach(c => c.style.background = "rgba(255,255,255,0.2)");
+        } else {
+            document.body.style.color = "var(--text)";
+        }
+    }
+
+    function createParticle(x, y, emoji = '✨') {
+        const container = document.getElementById('particle-container');
+        for (let i = 0; i < 6; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.innerText = emoji;
+            p.style.left = x + 'px';
+            p.style.top = y + 'px';
+            p.style.setProperty('--mx', (Math.random() * 100 - 50) + 'px');
+            p.style.setProperty('--my', (Math.random() * -100 - 20) + 'px');
+            container.appendChild(p);
+            setTimeout(() => p.remove(), 800);
+        }
+    }
+
+    function spawnObject() {
+        if (!isGameRunning) return;
+
+        const obj = document.createElement('div');
+        obj.className = 'game-object';
+        const types = ['💖', '🌸', '✨', '💝', '⭐'];
+        obj.innerText = types[Math.floor(Math.random() * types.length)];
+        
+        const x = Math.random() * (window.innerWidth - 60) + 30;
+        const y = Math.random() * (window.innerHeight * 0.5) + 100;
+        
+        obj.style.left = x + 'px';
+        obj.style.top = y + 'px';
+
+        obj.onclick = (e) => {
+            score++;
+            createParticle(e.clientX, e.clientY, '✨');
+            obj.style.transform = 'scale(0)';
+            if (score % 10 === 0) {
+                level++;
+                statusEl.innerText = "LEVEL UP! Taman makin ajaib! 🎉";
+            }
+            updateStats();
+            setTimeout(() => obj.remove(), 200);
+        };
+
+        document.body.appendChild(obj);
+        setTimeout(() => { if(obj) obj.remove(); }, 2000 - (level * 100));
+    }
+
+    function toggleGame() {
+        isGameRunning = !isGameRunning;
+        if (isGameRunning) {
+            playBtn.innerText = "Berhenti";
+            statusEl.innerText = "Tangkap semua hati dan bunga yang muncul! 🎮";
+            gameTimer = setInterval(spawnObject, 1000 - (level * 50));
+        } else {
+            playBtn.innerText = "Mulai Main";
+            statusEl.innerText = "Permainan dihentikan. Beristirahatlah sejenak. 😊";
+            clearInterval(gameTimer);
+        }
+    }
+
+    function waterFlower() {
+        createParticle(window.innerWidth/2, window.innerHeight/2, '💧');
+        statusEl.innerText = "Segar sekali! Bunga sangat berterima kasih. 🌊";
+        score += 2;
+        updateStats();
+    }
+
+    function sendLove() {
+        createParticle(window.innerWidth/2, window.innerHeight/2, '💖');
+        statusEl.innerText = "Cintamu tersampaikan.. Bunga jadi merona! 😊";
+        score += 2;
+        updateStats();
+    }
+
+    flowerWrapper.onclick = (e) => {
+        score++;
+        createParticle(e.clientX, e.clientY, '🌸');
+        updateStats();
+        statusEl.innerText = "Kamu menyentuh bunga dengan lembut.. ✨";
+    };
+
+    // Prevent zoom on mobile
+    document.addEventListener('gesturestart', function(e) {
+        e.preventDefault();
+    });
+
+</script>
+</body>
+</html>
